@@ -1,9 +1,5 @@
 {
   "plugins": {
-    "atlas.nvim": {
-      "rev": "ac6dd51eff159653970d5315f4b0b55c16ce7f7f",
-      "src": "https://github.com/mariusschaffner/atlas.nvim"
-    },
     "blink.cmp": {
       "rev": "78336bc89ee5365633bcf754d93df01678b5c08f",
       "src": "https://github.com/saghen/blink.cmp",
@@ -17,13 +13,9 @@
       "rev": "6134b5cd4a38990c7b720adc90973ed32f726179",
       "src": "https://github.com/nvim-zh/colorful-winsep.nvim"
     },
-    "conform.nvim": {
-      "rev": "619363c30309d29ffa631e67c8183f2a72caa373",
-      "src": "https://github.com/stevearc/conform.nvim"
-    },
-    "git.nvim": {
-      "rev": "b1bb1fc4cad60ace340219c295f122af179f41e6",
-      "src": "https://github.com/mariusschaffner/git.nvim"
+    "gg.nvim": {
+      "rev": "54d19f71219cf6241f107e36459c5ca27e0d7fc6",
+      "src": "https://github.com/mariusschaffner/gg.nvim"
     },
     "gitsigns.nvim": {
       "rev": "31d6fb2d618bca1482b9f274751ead5f03461408",
@@ -45,10 +37,6 @@
       "rev": "704b99f10a72cc05d370cfeb294ff83412a8ab55",
       "src": "https://github.com/jake-stewart/multicursor.nvim",
       "version": "'1.0'"
-    },
-    "neogit": {
-      "rev": "37e0f22a2345bad1bffe01b31970885882f46275",
-      "src": "https://github.com/NeogitOrg/neogit"
     },
     "nvim-autopairs": {
       "rev": "7b9923abad60b903ece7c52940e1321d39eccc79",

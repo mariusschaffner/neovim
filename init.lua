@@ -52,6 +52,18 @@ vim.schedule(function()
     opt.clipboard = "unnamedplus"
 end)
 
+if os.getenv("SSH_TTY") then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function paste()  -- many terminals block OSC52 reads, so fall back to the unnamed register
+    return { vim.split(vim.fn.getreg('"'), "\n"), vim.fn.getregtype('"') }
+  end
+  vim.g.clipboard = {
+    name = "OSC 52",
+    copy  = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+    paste = { ["+"] = paste, ["*"] = paste },
+  }
+end
+
 -- ============================================================================
 -- 3. Filetypes
 -- ============================================================================
@@ -78,14 +90,11 @@ vim.pack.add({
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", branch = "main",                   build = ":TSUpdate" },
     { src = "https://github.com/lewis6991/gitsigns.nvim" },
     { src = "https://github.com/esmuellert/codediff.nvim" },
-    { src = "https://github.com/NeogitOrg/neogit" },
-    { src = "https://github.com/mariusschaffner/atlas.nvim" },
-    { src = "https://github.com/mariusschaffner/git.nvim" },
+    { src = "https://github.com/mariusschaffner/gg.nvim" },
     { src = "https://github.com/folke/snacks.nvim" },
     { src = "https://github.com/nvim-tree/nvim-web-devicons" },
     { src = "https://github.com/nvim-zh/colorful-winsep.nvim" },
     { src = "https://github.com/windwp/nvim-autopairs" },
-    { src = "https://github.com/stevearc/conform.nvim" },
     { src = "https://github.com/jake-stewart/multicursor.nvim",   version = "1.0" },
 })
 
@@ -235,20 +244,6 @@ require("colorful-winsep").setup({
 
 require("nvim-autopairs").setup({})
 
-require("conform").setup({
-    notify_on_error = false,
-    format_on_save = function(bufnr)
-        local disabled = { ps1 = true }
-        if disabled[vim.bo[bufnr].filetype] then
-            return nil
-        end
-        return { timeout_ms = 500, lsp_format = "fallback" }
-    end,
-    formatters_by_ft = {
-        lua = { "stylua" },
-    },
-})
-
 local mc = require("multicursor-nvim")
 mc.setup()
 mc.addKeymapLayer(function(layerSet)
@@ -365,138 +360,15 @@ require("codediff").setup({
     },
 })
 
-require("neogit").setup({
-    graph_style = "unicode",
-    disable_hint = true,
-    sections = {
-        recent = { folded = false },
-        stashes = { folded = false },
-        unpulled_pushRemote = { folded = false },
-        rebase = { folded = false },
-    },
-})
-
-local gitlab_view = { name = "All", key = "1", scope = "all", current_repo = true, order_by = "updated_at" }
-require("atlas").setup({
-    ui = { listed_buffer = true },
-    providers = {
-        gitlab = {
-            base_url = "https://gitlab.vertec.com",
-            token = vim.env.GITLAB_TOKEN,
-            cache_ttl = 300,
+require("gg").setup({
+    gitlab = {
+        hosts = {
+            ["gitlab.vertec.com"] = {
+                token = function() return os.getenv("GITLAB_TOKEN") end,
+            },
         },
-    },
-    pulls = {
-        diff = {
-            open_cmd = "CodeDiff",
-            layout = "inline",
-            compact = true,
-            explorer = { hidden = false, show_commits = true },
-        },
-        gitlab = { views = { vim.tbl_extend("force", gitlab_view, { state = "open" }) } },
-    },
-    issues = {
-        gitlab = { views = { vim.tbl_extend("force", gitlab_view, { state = "opened" }) } },
-    },
+    }
 })
-
-local Statusline = {}
-local mode_map = {
-    n = { " n ", "StModeNormal" },
-    i = { " i ", "StModeInsert" },
-    v = { " v ", "StModeVisual" },
-    V = { " v-line ", "StModeVisual" },
-    ["\22"] = { " v-block ", "StModeVisual" },
-    c = { " c ", "StModeOther" },
-    r = { " r ", "StModeOther" },
-    R = { " R ", "StModeOther" },
-    t = { " t ", "StModeOther" },
-}
-function Statusline.mode()
-    local mode = vim.api.nvim_get_mode().mode
-    local m = mode_map[mode] or { " " .. mode .. " ", "StModeOther" }
-    return "%#" .. m[2] .. "#" .. m[1] .. "%#StBase#"
-end
-
-function Statusline.git()
-    local dict = vim.b.gitsigns_status_dict
-    if not dict then
-        return ""
-    end
-    local function part(hl, prefix, n)
-        return (n and n > 0) and ("%#" .. hl .. "#" .. prefix .. n .. " ") or ""
-    end
-    local branch = dict.head and ("%#StGitBranch#  " .. dict.head .. " ") or ""
-    return branch
-        .. part("StGitAdd", "+", dict.added)
-        .. part("StGitChange", "~", dict.changed)
-        .. part("StGitDelete", "-", dict.removed)
-end
-
-function Statusline.diagnostics()
-    local counts = vim.diagnostic.count(0)
-    local sev = vim.diagnostic.severity
-    local function part(hl, icon, n)
-        n = n or 0
-        return "%#" .. hl .. "#" .. (n > 0 and (icon .. n) or "")
-    end
-    return part("ErrorHl", "  ", counts[sev.ERROR])
-        .. part("WarningHl", "  ", counts[sev.WARN])
-        .. part("HintsHl", "  ", counts[sev.HINT])
-        .. part("InfoHl", "  ", counts[sev.INFO])
-end
-
-local has_devicons, devicons = pcall(require, "nvim-web-devicons")
-function Statusline.icon()
-    if not has_devicons then
-        return ""
-    end
-    local icon, icon_hl = devicons.get_icon(vim.fn.expand("%:t"), vim.fn.expand("%:e"))
-    if not icon then
-        return ""
-    end
-    return "%#" .. icon_hl .. "# " .. icon .. " %#StBase#"
-end
-
-local blink_on, blink_timer = true, nil
-function Statusline.macro()
-    if vim.fn.reg_recording() == "" then
-        if blink_timer then
-            blink_timer:stop()
-            blink_timer:close()
-            blink_timer = nil
-        end
-        return ""
-    end
-    if not blink_timer then
-        blink_timer = vim.uv.new_timer()
-        blink_timer:start(0, 500, vim.schedule_wrap(function()
-            blink_on = not blink_on
-            vim.cmd.redrawstatus()
-        end))
-    end
-    local icon = blink_on and "" or " "
-    return "%#RecordingHl#" .. icon .. "%#StBase# Rec @"
-end
-
-function _G.CustomStatusLine()
-    local filename = " %t"
-    if vim.g.statusline_winid ~= vim.fn.win_getid() then
-        return "%#StBase#" .. filename .. "%="
-    end
-    return "%#StBase# "
-        .. Statusline.mode()
-        .. filename
-        .. " "
-        .. Statusline.diagnostics()
-        .. Statusline.git()
-        .. "%#StBase#%="
-        .. Statusline.macro()
-        .. "%="
-        .. Statusline.icon()
-end
-
-opt.statusline = "%!v:lua.CustomStatusLine()"
 
 -- ============================================================================
 -- 13. Keymaps
@@ -530,10 +402,10 @@ local keys = {
     { "n",          "gr",         picker("lsp_references"),              "References",              { nowait = true } },
     { "n",          "gI",         picker("lsp_implementations"),         "Goto Implementation" },
     { "n",          "gy",         picker("lsp_type_definitions"),        "Goto T[y]pe Definition" },
-    { "n",          "<leader>gg", "<cmd>Neogit<cr>",                     "[G]it UI" },
+    { "n",          "<leader>gg", "<cmd>GG status<cr>",                  "[G]it UI" },
     { "n",          "<leader>gd", "<cmd>CodeDiff<cr>",                   "[G]it [D]iff" },
     { "n",          "<leader>gb", "<cmd>Gitsigns blame<cr>",             "[G]it [b]lame" },
-    { "n",          "<leader>G",  "<cmd>Atlas issues<cr>",               "[G]itlab" },
+    { "n",          "<leader>G",  "<cmd>Gitlab<cr>",                     "[G]itlab" },
     { "n", "<leader>f", function()
         require("conform").format({ async = true, lsp_format = "fallback" })
     end, "[F]ormat buffer" },
@@ -609,16 +481,4 @@ autocmd("TextYankPost", {
     desc = "Highlight on yank",
     group = augroup("highlight-yank"),
     callback = function() vim.hl.on_yank() end,
-})
-
-local statusline_group = augroup("statusline-redraw")
-autocmd({ "InsertEnter", "InsertLeave", "CmdlineLeave" }, {
-    group = statusline_group,
-    callback = function() vim.schedule(vim.cmd.redrawstatus) end,
-})
-
-autocmd("User", {
-    group = statusline_group,
-    pattern = "GitSignsUpdate",
-    callback = function() vim.cmd.redrawstatus() end,
 })
