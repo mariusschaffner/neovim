@@ -6,7 +6,7 @@
       "version": "1.0.0 - 2.0.0"
     },
     "gg.nvim": {
-      "rev": "54d19f71219cf6241f107e36459c5ca27e0d7fc6",
+      "rev": "2505148f0bdc617555bd65a5ad4d9b1043e6ff88",
       "src": "https://github.com/mariusschaffner/gg.nvim"
     },
     "gitsigns.nvim": {

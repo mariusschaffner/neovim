@@ -84,7 +84,6 @@ vim.pack.add({
     { src = "https://github.com/mason-org/mason-lspconfig.nvim" },
     { src = "https://github.com/saghen/blink.cmp",                version = vim.version.range("1.*") },
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", branch = "main",                   build = ":TSUpdate" },
-    { src = "https://github.com/lewis6991/gitsigns.nvim" },
     { src = "https://github.com/mariusschaffner/gg.nvim" },
     { src = "https://github.com/folke/snacks.nvim" },
     { src = "https://github.com/windwp/nvim-autopairs" },
@@ -234,16 +233,6 @@ require("blink.cmp").setup({
     signature = { enabled = false },
 })
 
-require("gitsigns").setup({
-    signs = {
-        add = { text = "+" },
-        change = { text = "~" },
-        delete = { text = "_" },
-        topdelete = { text = "‾" },
-        changedelete = { text = "~" },
-    },
-})
-
 require("gg").setup({
     gitlab = {
         hosts = {
@@ -326,7 +315,6 @@ local keys = {
     { "n",          "gI",         picker("lsp_implementations"),         "Goto Implementation" },
     { "n",          "gy",         picker("lsp_type_definitions"),        "Goto T[y]pe Definition" },
     { "n",          "<leader>gg", "<cmd>GG status<cr>",                  "[G]it UI" },
-    { "n",          "<leader>gb", "<cmd>Gitsigns blame<cr>",             "[G]it [b]lame" },
     { "n",          "<leader>G",  "<cmd>Gitlab<cr>",                     "[G]itlab" },
     { "n",          "<Esc>",      clear,                                 "Clear search highlights and multicursors" },
     { "n",          "<A-j>",      "<cmd>m .+1<cr>==",                    "Move line down" },
