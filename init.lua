@@ -8,11 +8,26 @@ vim.env.CC = "gcc"
 
 require("vim._core.ui2").enable({})
 
+vim.schedule(function()
+    vim.o.clipboard = "unnamedplus"
+end)
+
+if os.getenv("SSH_TTY") then
+    local osc52 = require("vim.ui.clipboard.osc52")
+    local function paste() -- many terminals block OSC52 reads, so fall back to the unnamed register
+        return { vim.split(vim.fn.getreg('"'), "\n"), vim.fn.getregtype('"') }
+    end
+    vim.g.clipboard = {
+        name = "OSC 52",
+        copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+        paste = { ["+"] = paste, ["*"] = paste },
+    }
+end
+
 -- ============================================================================
 -- 2. Options
 -- ============================================================================
 local opt = vim.opt
-opt.laststatus = 2
 opt.cmdheight = 0
 opt.signcolumn = "yes"
 opt.cursorline = true
@@ -30,7 +45,6 @@ opt.showbreak = "↪  "
 opt.expandtab = true
 opt.shiftwidth = 4
 opt.tabstop = 4
-opt.autoindent = true
 opt.ignorecase = true
 opt.smartcase = true
 opt.inccommand = "split"
@@ -40,29 +54,12 @@ opt.diffopt:append("vertical")
 opt.diffopt:append("linematch:60")
 opt.undofile = true
 opt.swapfile = false
-opt.backup = false
 opt.writebackup = false
 opt.confirm = true
 opt.updatetime = 250
 opt.timeoutlen = 300
 opt.completeopt = "menu,menuone,noselect"
 opt.pumheight = 15
-
-vim.schedule(function()
-    opt.clipboard = "unnamedplus"
-end)
-
-if os.getenv("SSH_TTY") then
-  local osc52 = require("vim.ui.clipboard.osc52")
-  local function paste()  -- many terminals block OSC52 reads, so fall back to the unnamed register
-    return { vim.split(vim.fn.getreg('"'), "\n"), vim.fn.getregtype('"') }
-  end
-  vim.g.clipboard = {
-    name = "OSC 52",
-    copy  = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
-    paste = { ["+"] = paste, ["*"] = paste },
-  }
-end
 
 -- ============================================================================
 -- 3. Filetypes
@@ -82,20 +79,15 @@ vim.filetype.add({
 -- ============================================================================
 vim.pack.add({
     { src = "https://github.com/rebelot/kanagawa.nvim" },
-    { src = "https://codeberg.org/cryptomilk/nvim-pack-ui" },
     { src = "https://github.com/mason-org/mason.nvim" },
     { src = "https://github.com/neovim/nvim-lspconfig" },
     { src = "https://github.com/mason-org/mason-lspconfig.nvim" },
     { src = "https://github.com/saghen/blink.cmp",                version = vim.version.range("1.*") },
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", branch = "main",                   build = ":TSUpdate" },
     { src = "https://github.com/lewis6991/gitsigns.nvim" },
-    { src = "https://github.com/esmuellert/codediff.nvim" },
     { src = "https://github.com/mariusschaffner/gg.nvim" },
     { src = "https://github.com/folke/snacks.nvim" },
-    { src = "https://github.com/nvim-tree/nvim-web-devicons" },
-    { src = "https://github.com/nvim-zh/colorful-winsep.nvim" },
     { src = "https://github.com/windwp/nvim-autopairs" },
-    { src = "https://github.com/jake-stewart/multicursor.nvim",   version = "1.0" },
 })
 
 -- ============================================================================
@@ -103,14 +95,12 @@ vim.pack.add({
 -- ============================================================================
 require("kanagawa").setup({
     colors = { theme = { all = { ui = { bg_gutter = "none" } } } },
-    overrides = function(colors)
-        local theme = colors.theme
+    overrides = function()
         return {
             ["@lsp.type.variable.ps1"] = { fg = "#ef596e" },
             Normal = { fg = "#FFFEFE" },
             CursorLine = { bg = "#3e4452" },
             Visual = { bg = "#4b6584" },
-            ColorfulWinSep = { fg = "#ffa502" },
             NormalFloat = { bg = "NONE" },
             FloatBorder = { fg = "#00f2ff", bg = "NONE" },
             FloatTitle = { bg = "NONE" },
@@ -120,35 +110,13 @@ require("kanagawa").setup({
             BlinkCmpDocBorder = { fg = "#820857", bg = "NONE" },
             BlinkCmpLabelMatch = { bg = "NONE" },
             StatusLine = { bg = "NONE" },
-            StBase = { link = "StatusLine" },
-            StModeNormal = { fg = theme.ui.bg, bg = theme.syn.fun, bold = true },
-            StModeInsert = { fg = theme.ui.bg, bg = theme.diag.ok, bold = true },
-            StModeVisual = { fg = theme.ui.bg, bg = theme.syn.keyword, bold = true },
-            StModeOther = { fg = theme.ui.bg, bg = theme.vcs.changed, bold = true },
-            StGitBranch = { fg = theme.syn.fun, bold = true },
-            StGitAdd = { fg = theme.vcs.added },
-            StGitChange = { fg = theme.vcs.changed },
-            StGitDelete = { fg = theme.vcs.removed },
-            FileModifiedIcon = { fg = theme.vcs.changed, bold = true },
-            ErrorHl = { link = "DiagnosticError" },
-            WarningHl = { link = "DiagnosticWarn" },
-            HintsHl = { link = "DiagnosticHint" },
-            InfoHl = { link = "DiagnosticInfo" },
-            RecordingHl = { fg = theme.diag.error, bold = true },
-            MultiCursorCursor = { reverse = true },
-            MultiCursorVisual = { link = "Visual" },
-            MultiCursorSign = { link = "SignColumn" },
-            MultiCursorMatchPreview = { link = "Search" },
-            MultiCursorDisabledCursor = { reverse = true },
-            MultiCursorDisabledVisual = { link = "Visual" },
-            MultiCursorDisabledSign = { link = "SignColumn" },
         }
     end,
 })
 vim.cmd.colorscheme("kanagawa-wave")
 
 -- ============================================================================
--- 6. Plugins
+-- 6. Plugin setup
 -- ============================================================================
 local exclude = { ".git", "venv", ".terraform" }
 local vscode = { layout = { preset = "vscode" } }
@@ -224,37 +192,7 @@ require("snacks").setup({
     },
 })
 
-require("colorful-winsep").setup({
-    border = "rounded",
-    animate = { enabled = false },
-    indicator_for_2wins = {
-        position = "both",
-        symbols = {
-            start_left = "󱞬",
-            end_left = "󱞪",
-            start_down = "󱞾",
-            end_down = "󱟀",
-            start_up = "󱞢",
-            end_up = "󱞤",
-            start_right = "󱞨",
-            end_right = "󱞦",
-        },
-    },
-})
-
 require("nvim-autopairs").setup({})
-
-local mc = require("multicursor-nvim")
-mc.setup()
-mc.addKeymapLayer(function(layerSet)
-    layerSet("n", "<esc>", function()
-        if not mc.cursorsEnabled() then
-            mc.enableCursors()
-        else
-            mc.clearCursors()
-        end
-    end)
-end)
 
 require("blink.cmp").setup({
     keymap = {
@@ -296,6 +234,29 @@ require("blink.cmp").setup({
     signature = { enabled = false },
 })
 
+require("gitsigns").setup({
+    signs = {
+        add = { text = "+" },
+        change = { text = "~" },
+        delete = { text = "_" },
+        topdelete = { text = "‾" },
+        changedelete = { text = "~" },
+    },
+})
+
+require("gg").setup({
+    gitlab = {
+        hosts = {
+            ["gitlab.vertec.com"] = {
+                token = function() return os.getenv("GITLAB_TOKEN") end,
+            },
+        },
+    },
+})
+
+-- ============================================================================
+-- 7. LSP & Treesitter
+-- ============================================================================
 vim.diagnostic.config({
     virtual_text = true,
     severity_sort = true,
@@ -310,29 +271,15 @@ vim.diagnostic.config({
         },
     },
 })
-local servers = {
-    lua_ls = {},
-    yamlls = {},
-    terraformls = {},
-    basedpyright = {},
-    powershell_es = {},
-    ansiblels = {
-        settings = {
-            ansible = { validation = { lint = { enabled = false } } },
-        },
+
+-- Servers installed through Mason are enabled automatically; only overrides go here.
+vim.lsp.config("ansiblels", {
+    settings = {
+        ansible = { validation = { lint = { enabled = false } } },
     },
-}
-vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
-for name, cfg in pairs(servers) do
-    if next(cfg) ~= nil then
-        vim.lsp.config(name, cfg)
-    end
-end
-require("mason").setup({})
-require("mason-lspconfig").setup({
-    -- ensure_installed = vim.tbl_keys(servers),
-    automatic_enable = true,
 })
+require("mason").setup({})
+require("mason-lspconfig").setup({ automatic_enable = true })
 
 local treesitter = require("nvim-treesitter")
 treesitter.setup({})
@@ -341,37 +288,8 @@ treesitter.install({
     "yaml", "markdown", "markdown_inline", "csv", "dockerfile", "gitignore",
 })
 
-require("gitsigns").setup({
-    signs = {
-        add = { text = "+" },
-        change = { text = "~" },
-        delete = { text = "_" },
-        topdelete = { text = "‾" },
-        changedelete = { text = "~" },
-    },
-})
-
-require("codediff").setup({
-    highlights = {
-        line_insert = "#2B3328",
-        line_delete = "#43242B",
-        char_insert = "#3D5A3A",
-        char_delete = "#6E2F3A",
-    },
-})
-
-require("gg").setup({
-    gitlab = {
-        hosts = {
-            ["gitlab.vertec.com"] = {
-                token = function() return os.getenv("GITLAB_TOKEN") end,
-            },
-        },
-    }
-})
-
 -- ============================================================================
--- 13. Keymaps
+-- 8. Keymaps
 -- ============================================================================
 local map = vim.keymap.set
 local function picker(name, opts)
@@ -389,6 +307,11 @@ local function split_all_buffers()
         end
     end
 end
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local function clear()
+    vim.cmd.nohlsearch()
+    vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+end
 local keys = {
     { "n",          "<leader>e",  picker("files"),                       "[E]xplorer" },
     { "n",          "<leader>/",  picker("grep"),                        "[/] Search" },
@@ -399,39 +322,31 @@ local keys = {
     { "n",          "<leader>?",  picker("keymaps", { global = false }), "[?] Buffer local keymaps" },
     { "n",          "gd",         picker("lsp_definitions"),             "Goto Definition" },
     { "n",          "gD",         picker("lsp_declarations"),            "Goto Declaration" },
-    { "n",          "gr",         picker("lsp_references"),              "References",              { nowait = true } },
+    { "n",          "gr",         picker("lsp_references"),              "References",                              { nowait = true } },
     { "n",          "gI",         picker("lsp_implementations"),         "Goto Implementation" },
     { "n",          "gy",         picker("lsp_type_definitions"),        "Goto T[y]pe Definition" },
     { "n",          "<leader>gg", "<cmd>GG status<cr>",                  "[G]it UI" },
-    { "n",          "<leader>gd", "<cmd>CodeDiff<cr>",                   "[G]it [D]iff" },
     { "n",          "<leader>gb", "<cmd>Gitsigns blame<cr>",             "[G]it [b]lame" },
     { "n",          "<leader>G",  "<cmd>Gitlab<cr>",                     "[G]itlab" },
-    { "n", "<leader>f", function()
-        require("conform").format({ async = true, lsp_format = "fallback" })
-    end, "[F]ormat buffer" },
-    { "n",          "<Esc>",      "<cmd>nohlsearch<cr>",                "Clear search highlights" },
-    { "n",          "<A-j>",      "<cmd>m .+1<cr>==",                   "Move line down" },
-    { "n",          "<A-k>",      "<cmd>m .-2<cr>==",                   "Move line up" },
-    { "v",          "<A-j>",      ":m '>+1<cr>gv=gv",                   "Move selection down",         { silent = true } },
-    { "v",          "<A-k>",      ":m '<-2<cr>gv=gv",                   "Move selection up",           { silent = true } },
-    { { "n", "x" }, "<C-Up>",     function() mc.lineAddCursor(-1) end,  "Add cursor above" },
-    { { "n", "x" }, "<C-Down>",   function() mc.lineAddCursor(1) end,   "Add cursor below" },
-    { { "n", "x" }, "<A-Up>",     function() mc.lineSkipCursor(-1) end, "Skip cursor above" },
-    { { "n", "x" }, "<A-Down>",   function() mc.lineSkipCursor(1) end,  "Skip cursor below" },
-    { "n",          "<C-h>",      "<C-w>h",                             "Focus left window" },
-    { "n",          "<C-l>",      "<C-w>l",                             "Focus right window" },
-    { "n",          "<C-j>",      "<C-w>j",                             "Focus lower window" },
-    { "n",          "<C-k>",      "<C-w>k",                             "Focus upper window" },
-    { "n",          "<C-A-h>",    "<cmd>vertical resize -2<cr>",        "Resize split left",           { silent = true } },
-    { "n",          "<C-A-l>",    "<cmd>vertical resize +2<cr>",        "Resize split right",          { silent = true } },
-    { "n",          "<C-A-j>",    "<cmd>resize -2<cr>",                 "Resize split down",           { silent = true } },
-    { "n",          "<C-A-k>",    "<cmd>resize +2<cr>",                 "Resize split up",             { silent = true } },
-    { "n",          "<leader>wn", "<cmd>bn<cr>",                        "Next buffer" },
-    { "n",          "<leader>wp", "<cmd>bp<cr>",                        "Previous buffer" },
-    { "n",          "<leader>ws", split_all_buffers,                    "Split all buffers vertically" },
-    { "n",          "<leader>wm", "<cmd>only<cr>",                      "Maximize current buffer" },
-    { "n",          "<leader>dd", vim.diagnostic.open_float,            "Show diagnostic" },
-    { "n",          "<leader>dl", vim.diagnostic.setloclist,            "Diagnostic list" },
+    { "n",          "<Esc>",      clear,                                 "Clear search highlights and multicursors" },
+    { "n",          "<A-j>",      "<cmd>m .+1<cr>==",                    "Move line down" },
+    { "n",          "<A-k>",      "<cmd>m .-2<cr>==",                    "Move line up" },
+    { "v",          "<A-j>",      ":m '>+1<cr>gv=gv",                    "Move selection down",                     { silent = true } },
+    { "v",          "<A-k>",      ":m '<-2<cr>gv=gv",                    "Move selection up",                       { silent = true } },
+    { "n",          "<C-h>",      "<C-w>h",                              "Focus left window" },
+    { "n",          "<C-l>",      "<C-w>l",                              "Focus right window" },
+    { "n",          "<C-j>",      "<C-w>j",                              "Focus lower window" },
+    { "n",          "<C-k>",      "<C-w>k",                              "Focus upper window" },
+    { "n",          "<C-A-h>",    "<cmd>vertical resize -2<cr>",         "Resize split left",                       { silent = true } },
+    { "n",          "<C-A-l>",    "<cmd>vertical resize +2<cr>",         "Resize split right",                      { silent = true } },
+    { "n",          "<C-A-j>",    "<cmd>resize -2<cr>",                  "Resize split down",                       { silent = true } },
+    { "n",          "<C-A-k>",    "<cmd>resize +2<cr>",                  "Resize split up",                         { silent = true } },
+    { "n",          "<leader>wn", "<cmd>bn<cr>",                         "Next buffer" },
+    { "n",          "<leader>wp", "<cmd>bp<cr>",                         "Previous buffer" },
+    { "n",          "<leader>ws", split_all_buffers,                     "Split all buffers vertically" },
+    { "n",          "<leader>wm", "<cmd>only<cr>",                       "Maximize current buffer" },
+    { "n",          "<leader>dd", vim.diagnostic.open_float,             "Show diagnostic" },
+    { "n",          "<leader>dl", vim.diagnostic.setloclist,             "Diagnostic list" },
 }
 for _, k in ipairs(keys) do
     map(k[1], k[2], k[3], vim.tbl_extend("force", { desc = k[4] }, k[5] or {}))
@@ -441,7 +356,7 @@ for key, hint in pairs({ left = "h", right = "l", up = "k", down = "j" }) do
 end
 
 -- ============================================================================
--- 14. Autocommands
+-- 9. Autocommands
 -- ============================================================================
 local autocmd = vim.api.nvim_create_autocmd
 local function augroup(name)
@@ -453,17 +368,8 @@ autocmd("LspAttach", {
         local function lmap(lhs, rhs, desc)
             map("n", lhs, rhs, { buffer = ev.buf, silent = true, desc = desc })
         end
-        lmap("K", vim.lsp.buf.hover, "Hover docs")
         lmap("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame symbol")
         lmap("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction")
-        local client = vim.lsp.get_client_by_id(ev.data.client_id)
-        if client and client:supports_method("textDocument/inlayHint", ev.buf) then
-            vim.lsp.inlay_hint.enable(false, { bufnr = ev.buf })
-            lmap("<leader>th", function()
-                local enabled = vim.lsp.inlay_hint.is_enabled({ bufnr = ev.buf })
-                vim.lsp.inlay_hint.enable(not enabled, { bufnr = ev.buf })
-            end, "[T]oggle inlay [H]ints")
-        end
     end,
 })
 
@@ -477,8 +383,8 @@ autocmd("FileType", {
     end,
 })
 
-autocmd("TextYankPost", {
-    desc = "Highlight on yank",
+autocmd({ "TextYankPost", "TextPutPost" }, {
+    desc = "Highlight yanked/put text",
     group = augroup("highlight-yank"),
-    callback = function() vim.hl.on_yank() end,
+    callback = function() vim.hl.hl_op() end,
 })
